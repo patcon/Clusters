@@ -206,6 +206,80 @@ function View3D() {
     }
 
     //------------------------
+    // Convert screen coordinates to world coordinates at a given depth
+    //------------------------
+    this.screenToWorld = function (screenX, screenY, worldZ) {
+        // Use safe viewport dimensions
+        let currentViewportWidth = (typeof viewportWidth3D !== 'undefined') ? viewportWidth3D : 800;
+        let currentViewportHeight = (typeof viewportHeight3D !== 'undefined') ? viewportHeight3D : 600;
+
+        // Calculate perspective factor at the given depth
+        let distance = this.focalLength + worldZ;
+        let perspective = this.focalLength / Math.max(distance, 1);
+
+        // Convert screen coordinates to world coordinates
+        // Screen coordinates are relative to top-left, world coordinates are centered
+        let worldX = (screenX - currentViewportWidth * 0.5) / (perspective * this.scale);
+        let worldY = (screenY - currentViewportHeight * 0.5) / (perspective * this.scale);
+
+        // Apply inverse transformations
+        let worldPoint = new Vector3D();
+        worldPoint.setXYZ(worldX, worldY, worldZ);
+
+        // Apply inverse rotation
+        if (this.rotation.x !== 0 || this.rotation.y !== 0 || this.rotation.z !== 0) {
+            worldPoint = this.applyInverseRotation(worldPoint);
+        }
+
+        // Apply inverse position offset
+        worldPoint.add(this.position);
+
+        return worldPoint;
+    }
+
+    //------------------------
+    // Apply inverse rotation transformations
+    //------------------------
+    this.applyInverseRotation = function (point) {
+        let result = new Vector3D();
+        result.copyFrom(point);
+
+        // Apply rotations in reverse order with negative angles
+
+        // Inverse rotate around Z axis (roll)
+        if (this.rotation.z !== 0) {
+            let cos_z = Math.cos(-this.rotation.z);
+            let sin_z = Math.sin(-this.rotation.z);
+            let x = result.x * cos_z - result.y * sin_z;
+            let y = result.x * sin_z + result.y * cos_z;
+            result.x = x;
+            result.y = y;
+        }
+
+        // Inverse rotate around X axis (pitch)
+        if (this.rotation.x !== 0) {
+            let cos_x = Math.cos(-this.rotation.x);
+            let sin_x = Math.sin(-this.rotation.x);
+            let y = result.y * cos_x - result.z * sin_x;
+            let z = result.y * sin_x + result.z * cos_x;
+            result.y = y;
+            result.z = z;
+        }
+
+        // Inverse rotate around Y axis (yaw)
+        if (this.rotation.y !== 0) {
+            let cos_y = Math.cos(-this.rotation.y);
+            let sin_y = Math.sin(-this.rotation.y);
+            let x = result.x * cos_y - result.z * sin_y;
+            let z = result.x * sin_y + result.z * cos_y;
+            result.x = x;
+            result.z = z;
+        }
+
+        return result;
+    }
+
+    //------------------------
     // 2D compatibility mode
     //------------------------
     this.enable2DMode = function () {

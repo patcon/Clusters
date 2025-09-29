@@ -186,6 +186,7 @@ function Clusters3D() {
                         if (grabIndex < MAX_GRABBED_3D - 1) {
                             _grabState3D = 2;
                             _grabSet3D[grabIndex].id = i;
+                            // Store the screen offset for simpler calculation
                             _grabSet3D[grabIndex].offset.setXYZ(xx, yy, 0);
                             grabIndex++;
                         }
@@ -196,23 +197,21 @@ function Clusters3D() {
             }
             else if (_grabState3D === 2) {
                 //-------------------------------------------
-                // move grabbed particles along...      
+                // move grabbed particles along in 3D space
                 //-------------------------------------------
                 for (let i = 0; i < _numGrabbed3D; i++) {
-                    // Convert 2D mouse movement back to 3D space
-                    let currentDepth = _particles3D[_grabSet3D[i].id].position.z;
-                    let projected = _view3D.project3DTo2D({
-                        x: _mouseX3D + _grabSet3D[i].offset.x,
-                        y: _mouseY3D + _grabSet3D[i].offset.y,
-                        z: currentDepth
-                    });
+                    let particleId = _grabSet3D[i].id;
+                    let currentDepth = _particles3D[particleId].position.z;
 
-                    // This is a simplified approach - in practice you'd want proper 3D manipulation
-                    _particles3D[_grabSet3D[i].id].setPosition(
-                        _mouseX3D + _grabSet3D[i].offset.x - viewportWidth3D / 2,
-                        _mouseY3D + _grabSet3D[i].offset.y - viewportHeight3D / 2,
-                        currentDepth
-                    );
+                    // Calculate target screen position with offset
+                    let targetScreenX = _mouseX3D + _grabSet3D[i].offset.x;
+                    let targetScreenY = _mouseY3D + _grabSet3D[i].offset.y;
+
+                    // Convert target screen position to world coordinates at the particle's depth
+                    let worldPos = _view3D.screenToWorld(targetScreenX, targetScreenY, currentDepth);
+
+                    // Update particle position
+                    _particles3D[particleId].setPosition(worldPos.x, worldPos.y, worldPos.z);
                 }
             }
         }
@@ -468,8 +467,8 @@ function Clusters3D() {
         _mouseX3D = x;
         _mouseY3D = y;
 
-        if (_mouseDown3D && _grabState3D === 0) {
-            // Camera rotation
+        if (_mouseDown3D && _shiftPressed && _grabState3D === 0) {
+            // Camera rotation only when Shift is pressed
             let deltaX = x - _mouseLastX;
             let deltaY = y - _mouseLastY;
             _view3D.orbitCamera(deltaX, deltaY);
