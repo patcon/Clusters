@@ -492,7 +492,8 @@ function Clusters3D() {
 
     //------------------------------
     this.mouseWheel3D = function (delta) {
-        _view3D.zoomCamera(delta * 10);
+        // Invert delta so wheel up zooms in, wheel down zooms out
+        _view3D.zoomCamera(-delta);
     }
 
     //------------------------------

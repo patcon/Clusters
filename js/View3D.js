@@ -149,12 +149,13 @@ function View3D() {
     }
 
     this.zoomCamera = function (delta) {
-        // Zoom by moving camera closer/further from target
-        let direction = new Vector3D();
-        direction.setToDifference(this.camera.target, this.camera.position);
-        direction.normalize();
-        direction.scale(delta);
-        this.camera.position.add(direction);
+        // Zoom by adjusting the scale factor
+        // Positive delta zooms in, negative delta zooms out
+        let zoomFactor = 1.0 + (delta * 0.001);
+        this.scale *= zoomFactor;
+
+        // Clamp scale to reasonable bounds
+        this.scale = Math.max(0.1, Math.min(10.0, this.scale));
     }
 
     //------------------------
