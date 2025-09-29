@@ -155,7 +155,7 @@ function Particle3D() {
             ctx.fillStyle = "rgba( " + _red + ", " + _green + ", " + _blue + ", " + haloAlpha + ")";
 
             ctx.beginPath();
-            ctx.arc(x, y, _haloRadius * perspective, 0, Math.PI * 2, false);
+            ctx.arc(x, y, _haloRadius * projected.perspective, 0, Math.PI * 2, false);
             ctx.fill();
             ctx.closePath();
         }

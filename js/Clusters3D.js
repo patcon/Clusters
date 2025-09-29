@@ -547,6 +547,132 @@ function Clusters3D() {
             _particles3D[i].velocity.setXYZ(x, y, zVel);
         }
     }
+
+    //-------------------------------------
+    this.onSliderChanged = function (id) {
+        let min = document.getElementById(id).min;
+        let max = document.getElementById(id).max;
+        let val = document.getElementById(id).value;
+
+        let fraction = (val - min) / (max - min);
+
+        //console.log( "slider '" + id + "' changed: value = " + fraction );
+
+        if (id === "numParticlesSlider") {
+            _ecosystem3D.numParticles = MIN_PARTICLES + Math.floor(fraction * (MAX_PARTICLES - MIN_PARTICLES));
+            document.getElementById("numParticlesInput").value = _ecosystem3D.numParticles;
+        }
+        else if (id === "numSpeciesSlider") {
+            let newNumSpecies = MIN_SPECIES + Math.floor(fraction * (MAX_SPECIES - MIN_SPECIES));
+            this.setNumSpecies3D(newNumSpecies);
+            document.getElementById("numSpeciesInput").value = _ecosystem3D.numSpecies;
+        }
+        else if (id === "motionBlurSlider") {
+            _ecosystem3D.blur = fraction;
+            document.getElementById("motionBlurInput").value = _ecosystem3D.blur;
+        }
+    }
+
+    //---------------------------------------------
+    this.addToInputString = function (id, event) {
+        //-------------------------------------------------
+        // characters accumulate as the user types keys...
+        //-------------------------------------------------
+        let inputString = event.currentTarget.value;
+
+        if (event.key === 'Enter') {
+            if (id === "numParticlesInput") {
+                let intValue = parseInt(inputString);
+
+                _ecosystem3D.numParticles = intValue;
+
+                if (_ecosystem3D.numParticles > MAX_PARTICLES) { _ecosystem3D.numParticles = MAX_PARTICLES; }
+                if (_ecosystem3D.numParticles < MIN_PARTICLES) { _ecosystem3D.numParticles = MIN_PARTICLES; }
+
+                document.getElementById("numParticlesInput").value = _ecosystem3D.numParticles;
+                document.getElementById("numParticlesSlider").value = _ecosystem3D.numParticles;
+            }
+            else if (id === "numSpeciesInput") {
+                let newNumSpecies = parseInt(inputString);
+
+                if (newNumSpecies > MAX_SPECIES) { newNumSpecies = MAX_SPECIES; }
+                if (newNumSpecies < MIN_SPECIES) { newNumSpecies = MIN_SPECIES; }
+
+                this.setNumSpecies3D(newNumSpecies);
+
+                document.getElementById("numSpeciesInput").value = _ecosystem3D.numSpecies;
+                document.getElementById("numSpeciesSlider").value = _ecosystem3D.numSpecies;
+            }
+            else if (id === "motionBlurInput") {
+                let floatValue = parseFloat(inputString);
+
+                _ecosystem3D.blur = floatValue;
+
+                let sliderValue = Math.floor(_ecosystem3D.blur * MOTION_BLUR_SLIDER_RES);
+                document.getElementById('motionBlurSlider').value = sliderValue;
+            }
+        }
+    }
+
+    //------------------------------------------------
+    // set num species for 3D
+    //------------------------------------------------
+    this.setNumSpecies3D = function (newNumSpecies) {
+        //------------------------------------------------------------------------
+        // hard to explain, but...if num species is the same, then do this...
+        //------------------------------------------------------------------------
+        if (newNumSpecies === _ecosystem3D.numSpecies) {
+            for (let i = 0; i < MAX_PARTICLES; i++) {
+                _particles3D[i].species = Math.floor(Math.random() * _ecosystem3D.numSpecies);
+                _particles3D[i].setColorRGBA(
+                    _ecosystem3D.species[_particles3D[i].species].red,
+                    _ecosystem3D.species[_particles3D[i].species].green,
+                    _ecosystem3D.species[_particles3D[i].species].blue,
+                    _ecosystem3D.species[_particles3D[i].species].alpha
+                );
+            }
+        }
+        //------------------------------------------------------------------------
+        // if numSpecies goes lower, then we have to change the particles with
+        // now-bogus species values to lower values so they are within range.
+        //------------------------------------------------------------------------
+        if (newNumSpecies < _ecosystem3D.numSpecies) {
+            _ecosystem3D.numSpecies = newNumSpecies;
+
+            for (let i = 0; i < MAX_PARTICLES; i++) {
+                if (_particles3D[i].species >= _ecosystem3D.numSpecies) {
+                    _particles3D[i].species = Math.floor(Math.random() * _ecosystem3D.numSpecies);
+                    _particles3D[i].setColorRGBA(
+                        _ecosystem3D.species[_particles3D[i].species].red,
+                        _ecosystem3D.species[_particles3D[i].species].green,
+                        _ecosystem3D.species[_particles3D[i].species].blue,
+                        _ecosystem3D.species[_particles3D[i].species].alpha
+                    );
+                }
+            }
+        }
+        //-----------------------------------------------------------
+        // if numSpecies goes higher, then we will change a subset
+        // of existing particles to acquire the new  species values.
+        //-----------------------------------------------------------
+        else if (newNumSpecies > _ecosystem3D.numSpecies) {
+            // reinit everyone's species...
+            for (let i = 0; i < MAX_PARTICLES; i++) {
+                _particles3D[i].species = Math.floor(Math.random() * newNumSpecies);
+                _particles3D[i].setColorRGBA(
+                    _ecosystem3D.species[_particles3D[i].species].red,
+                    _ecosystem3D.species[_particles3D[i].species].green,
+                    _ecosystem3D.species[_particles3D[i].species].blue,
+                    _ecosystem3D.species[_particles3D[i].species].alpha
+                );
+            }
+
+            _ecosystem3D.numSpecies = newNumSpecies;
+
+            document.getElementById("numSpeciesSlider").value = _ecosystem3D.numSpecies;
+            document.getElementById("numSpeciesInput").value = _ecosystem3D.numSpecies;
+        }
+    }
 }
 
 //-------------------------------
